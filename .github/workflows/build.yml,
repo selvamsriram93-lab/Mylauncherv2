@@ -24,7 +24,16 @@ jobs:
         with:
           gradle-version: 8.9
 
-      - run: gradle -p "$PROJ" assembleDebug --no-daemon
+      - name: Build
+        run: |
+          set -o pipefail
+          gradle -p "$PROJ" assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+
+      - name: Show errors
+        if: failure()
+        run: |
+          MSG=$(grep -E "^e: |error:|What went wrong|Execution failed" -A2 build.log | head -20 | tr '\n' ' ' | cut -c1-1500)
+          echo "::error title=Build errors::$MSG"
 
       - uses: actions/upload-artifact@v4
         with:
